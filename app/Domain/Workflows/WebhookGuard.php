@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
  * Shared checks for public inbound endpoints (/api/webhook, /api/voice): the body size limit, blanking
  * credentials out of headers and query strings before they are stored, and the optional sender check.
  *
- * Sender check spec = {type: header|basic|hmac|stripe|slack, header?, encoding? (hex|base64), prefix?, username?};
+ * Sender check spec = {type: header|basic|hmac|stripe|slack, header? (stripe: defaults to Stripe-Signature), encoding? (hex|base64), prefix?, username?};
  * the secret is the trigger's "signing_secret" input. App triggers declare it as "signature" in their manifest;
  * the core webhook trigger takes it from its settings ("Check incoming requests").
  */
@@ -70,7 +70,10 @@ class WebhookGuard
             if ($secret === '') {
                 return 'This webhook checks incoming requests, but its trigger has no secret yet.';
             }
-            $spec = ['type' => $type, 'header' => $config[$type === 'header' ? 'secret_header' : 'signature_header'] ?? null,
+            $header = match ($type) {
+                'header' => $config['secret_header'] ?? null, 'hmac' => $config['signature_header'] ?? null, default => null
+            };
+            $spec = ['type' => $type, 'header' => $header,
                 'encoding' => $config['encoding'] ?? 'hex', 'prefix' => $config['prefix'] ?? '', 'username' => $config['username'] ?? ''];
         }
 
@@ -96,9 +99,10 @@ class WebhookGuard
 
                 return $given !== '' && hash_equals($expected, $base64 ? $given : strtolower($given)) ? null : $failed;
             case 'stripe':
-                // Stripe-Signature: t=1492774577,v1=<hex hmac of "t.body">[,v1=…]
+                // Stripe-Signature: t=1492774577,v1=<hex hmac of "t.body">[,v1=…]; other apps use the same scheme
+                // under their own header (APIWings: X-APIWings-Signature, t in milliseconds).
                 $parts = [];
-                foreach (explode(',', (string) $request->header('Stripe-Signature')) as $item) {
+                foreach (explode(',', (string) $request->header(($spec['header'] ?? null) ?: 'Stripe-Signature')) as $item) {
                     [$key, $value] = array_pad(explode('=', trim($item), 2), 2, '');
                     $parts[$key][] = $value;
                 }
@@ -121,7 +125,9 @@ class WebhookGuard
     /** Replay protection: a correctly signed request is still refused when its timestamp is over 5 minutes off. */
     private static function fresh(string $timestamp, bool $signed): ?string
     {
-        return $signed && (! ctype_digit($timestamp) || abs(now()->getTimestamp() - (int) $timestamp) > self::TOLERANCE)
+        $seconds = strlen($timestamp) > 11 ? intdiv((int) $timestamp, 1000) : (int) $timestamp; // milliseconds too
+
+        return $signed && (! ctype_digit($timestamp) || abs(now()->getTimestamp() - $seconds) > self::TOLERANCE)
             ? 'The request could not be verified: its timestamp is more than 5 minutes old.'
             : null;
     }

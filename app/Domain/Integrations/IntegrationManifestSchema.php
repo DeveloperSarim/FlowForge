@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
  *   idempotency_header?: "Idempotency-Key"       // the API de-duplicates writes on it: the same key goes out on every try and resume of a step
  *   actions: [{key, name, description?, method, endpoint, query?, headers?, body?, body_format? (json|form),
  *              output_path?, output_fields?, output? (closed list of returned keys, built-ins), error_path?, timeout?,
+ *              idempotency_field? (JSON body field that gets the step's de-duplication key, like idempotency_header),
  *              handler?, outputs?, inputs: [Input]}],
  *   triggers: [{key, name, type (webhook|polling|schedule|manual|error|voice_call|voice_booking), inputs?, data_path?,       // webhook
  *               signature?: {type (header|basic|hmac|stripe|slack), header?, encoding? (hex|base64), prefix?},         // webhook
@@ -30,7 +31,7 @@ use Illuminate\Support\Str;
  * A webhook trigger's "signature" checks who sent each request (WebhookGuard::verify) with the secret the user
  * pastes into the trigger's "signing_secret" password input; until it's filled in, requests aren't checked.
  * hmac = HMAC-SHA256 of the raw body in `header` (hex or base64, optional `prefix` like "sha256=");
- * stripe = Stripe-Signature (t=…,v1=…); slack = X-Slack-Signature + X-Slack-Request-Timestamp (both refuse
+ * stripe = Stripe-Signature (t=…,v1=…, t in seconds or milliseconds; `header` names another header); slack = X-Slack-Signature + X-Slack-Request-Timestamp (both refuse
  * timestamps over 5 minutes old); header = the secret itself in `header`. A failed check answers 401 and starts nothing.
  *
  * Every HTTP integration (one with a base_url) also gets a generated "Make an API call" action that

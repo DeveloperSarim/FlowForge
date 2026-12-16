@@ -130,6 +130,14 @@ class WebhookSecurityTest extends TestCase
         $this->send($stripe)->assertStatus(401);
         $this->send($stripe, $signed)->assertOk();
 
+        // Same scheme under its own header, with a millisecond timestamp.
+        $ms = (string) now()->getTimestampMs();
+        $apiwings = $this->hook(['signing_secret' => 'aw_sec'], true, 'apiwings', 'event');
+        $this->send($apiwings, ['X-APIWings-Signature' => "t={$ms},v1=".hash_hmac('sha256', "{$ms}.".self::BODY, 'aw_sec')])->assertOk();
+        $this->send($apiwings, $signed)->assertStatus(401);
+        $old = (string) now()->subMinutes(6)->getTimestampMs();
+        $this->send($apiwings, ['X-APIWings-Signature' => "t={$old},v1=".hash_hmac('sha256', "{$old}.".self::BODY, 'aw_sec')])->assertStatus(401);
+
         $shopify = $this->hook(['signing_secret' => 'shpss'], true, 'shopify', 'order_created');
         $this->send($shopify, ['X-Shopify-Hmac-Sha256' => base64_encode(hash_hmac('sha256', self::BODY, 'shpss', true))])->assertOk();
         $this->send($shopify, ['X-Shopify-Hmac-Sha256' => 'bm9wZQ=='])->assertStatus(401);

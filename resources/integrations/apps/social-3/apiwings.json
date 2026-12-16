@@ -1,0 +1,591 @@
+{
+  "key": "apiwings",
+  "name": "APIWings",
+  "category": "Social Media",
+  "description": "Publish or schedule one post on Instagram, Facebook, Threads, Bluesky, YouTube and more with a single request.",
+  "website": "https://apiwings.com",
+  "docs_url": "https://apiwings.com/docs",
+  "base_url": "https://api.apiwings.com/v1",
+  "auth": {
+    "type": "bearer",
+    "fields": [
+      {
+        "key": "token",
+        "label": "API key",
+        "type": "password",
+        "required": true,
+        "help": "app.apiwings.com → API keys → create a key. aw_test_ keys check everything but post nothing; aw_live_ keys publish."
+      }
+    ],
+    "profile": {
+      "endpoint": "/profiles?limit=1",
+      "store": {
+        "profile_id": "{{ data.0.id }}",
+        "account_name": "{{ data.0.name }}"
+      }
+    }
+  },
+  "error_hints": {
+    "401": "Check the API key: it starts with aw_live_ or aw_test_ and is shown only once when you create it."
+  },
+  "actions": [
+    {
+      "key": "create_post",
+      "name": "Create post",
+      "description": "Publish now or schedule one post on the networks you switch on.",
+      "method": "POST",
+      "endpoint": "/posts",
+      "idempotency_field": "idempotency_key",
+      "body": {
+        "profile_id": "{{ inputs.profile_id }}",
+        "content": "{{ inputs.content }}",
+        "media_urls": "{{ inputs.media_urls }}",
+        "platforms": [
+          {
+            "$if": "{{ inputs.instagram }}",
+            "platform": "instagram"
+          },
+          {
+            "$if": "{{ inputs.facebook }}",
+            "platform": "facebook"
+          },
+          {
+            "$if": "{{ inputs.threads }}",
+            "platform": "threads"
+          },
+          {
+            "$if": "{{ inputs.bluesky }}",
+            "platform": "bluesky"
+          },
+          {
+            "$if": "{{ inputs.youtube }}",
+            "platform": "youtube"
+          },
+          {
+            "$if": "{{ inputs.linkedin }}",
+            "platform": "linkedin"
+          },
+          {
+            "$if": "{{ inputs.x }}",
+            "platform": "x"
+          },
+          {
+            "$if": "{{ inputs.tiktok }}",
+            "platform": "tiktok"
+          },
+          {
+            "$if": "{{ inputs.pinterest }}",
+            "platform": "pinterest"
+          }
+        ],
+        "scheduled_at": "{{ inputs.scheduled_at }}"
+      },
+      "output_fields": {
+        "id": "id",
+        "status": "status",
+        "urls": "platforms.*.url",
+        "platform_statuses": "platforms.*.status",
+        "platforms": "platforms",
+        "test": "test"
+      },
+      "inputs": [
+        {
+          "key": "profile_id",
+          "label": "Profile",
+          "type": "string",
+          "fallback": "credentials.profile_id",
+          "help": "Leave empty to use your newest APIWings profile. Otherwise the id from 'List profiles'."
+        },
+        {
+          "key": "content",
+          "label": "Post text",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "instagram",
+          "label": "Post to Instagram",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "facebook",
+          "label": "Post to Facebook Page",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "threads",
+          "label": "Post to Threads",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "bluesky",
+          "label": "Post to Bluesky",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "youtube",
+          "label": "Post to YouTube",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "linkedin",
+          "label": "Post to LinkedIn",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "x",
+          "label": "Post to X (Twitter)",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "tiktok",
+          "label": "Post to TikTok",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "pinterest",
+          "label": "Post to Pinterest",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "media_urls",
+          "label": "Image or video URLs",
+          "type": "list",
+          "help": "Public https links (JPEG, PNG, WebP, GIF, MP4, MOV). Instagram, TikTok and YouTube need at least one."
+        },
+        {
+          "key": "scheduled_at",
+          "label": "Schedule for",
+          "type": "string",
+          "placeholder": "2027-01-15T09:00:00+05:00",
+          "help": "Leave empty to publish now."
+        }
+      ]
+    },
+    {
+      "key": "validate_post",
+      "name": "Check post (dry run)",
+      "description": "Checks a post on every network you switch on without publishing anything.",
+      "method": "POST",
+      "endpoint": "/posts/validate",
+      "body": {
+        "profile_id": "{{ inputs.profile_id }}",
+        "content": "{{ inputs.content }}",
+        "media_urls": "{{ inputs.media_urls }}",
+        "platforms": [
+          {
+            "$if": "{{ inputs.instagram }}",
+            "platform": "instagram"
+          },
+          {
+            "$if": "{{ inputs.facebook }}",
+            "platform": "facebook"
+          },
+          {
+            "$if": "{{ inputs.threads }}",
+            "platform": "threads"
+          },
+          {
+            "$if": "{{ inputs.bluesky }}",
+            "platform": "bluesky"
+          },
+          {
+            "$if": "{{ inputs.youtube }}",
+            "platform": "youtube"
+          },
+          {
+            "$if": "{{ inputs.linkedin }}",
+            "platform": "linkedin"
+          },
+          {
+            "$if": "{{ inputs.x }}",
+            "platform": "x"
+          },
+          {
+            "$if": "{{ inputs.tiktok }}",
+            "platform": "tiktok"
+          },
+          {
+            "$if": "{{ inputs.pinterest }}",
+            "platform": "pinterest"
+          }
+        ],
+        "scheduled_at": "{{ inputs.scheduled_at }}"
+      },
+      "output_fields": {
+        "valid": "valid",
+        "platforms": "platforms",
+        "errors": "platforms.*.error"
+      },
+      "inputs": [
+        {
+          "key": "profile_id",
+          "label": "Profile",
+          "type": "string",
+          "fallback": "credentials.profile_id",
+          "help": "Leave empty to use your newest APIWings profile. Otherwise the id from 'List profiles'."
+        },
+        {
+          "key": "content",
+          "label": "Post text",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "instagram",
+          "label": "Post to Instagram",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "facebook",
+          "label": "Post to Facebook Page",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "threads",
+          "label": "Post to Threads",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "bluesky",
+          "label": "Post to Bluesky",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "youtube",
+          "label": "Post to YouTube",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "linkedin",
+          "label": "Post to LinkedIn",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "x",
+          "label": "Post to X (Twitter)",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "tiktok",
+          "label": "Post to TikTok",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "pinterest",
+          "label": "Post to Pinterest",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "key": "media_urls",
+          "label": "Image or video URLs",
+          "type": "list",
+          "help": "Public https links (JPEG, PNG, WebP, GIF, MP4, MOV). Instagram, TikTok and YouTube need at least one."
+        },
+        {
+          "key": "scheduled_at",
+          "label": "Schedule for",
+          "type": "string",
+          "placeholder": "2027-01-15T09:00:00+05:00",
+          "help": "Leave empty to publish now."
+        }
+      ]
+    },
+    {
+      "key": "get_post",
+      "name": "Get post",
+      "method": "GET",
+      "endpoint": "/posts/{{ inputs.post_id }}",
+      "output_fields": {
+        "id": "id",
+        "status": "status",
+        "urls": "platforms.*.url",
+        "platform_statuses": "platforms.*.status",
+        "platforms": "platforms",
+        "test": "test"
+      },
+      "inputs": [
+        {
+          "key": "post_id",
+          "label": "Post ID",
+          "type": "string",
+          "required": true,
+          "help": "The id returned by 'Create post'."
+        }
+      ]
+    },
+    {
+      "key": "list_posts",
+      "name": "List posts",
+      "method": "GET",
+      "endpoint": "/posts",
+      "query": {
+        "profile_id": "{{ inputs.profile_id }}",
+        "limit": "{{ inputs.limit }}"
+      },
+      "output_fields": {
+        "posts": "data",
+        "post_ids": "data.*.id"
+      },
+      "inputs": [
+        {
+          "key": "profile_id",
+          "label": "Profile",
+          "type": "string",
+          "help": "Leave empty for every profile."
+        },
+        {
+          "key": "limit",
+          "label": "Max results",
+          "type": "number",
+          "default": 20
+        }
+      ]
+    },
+    {
+      "key": "cancel_post",
+      "name": "Cancel scheduled post",
+      "method": "DELETE",
+      "endpoint": "/posts/{{ inputs.post_id }}",
+      "inputs": [
+        {
+          "key": "post_id",
+          "label": "Post ID",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "output": [],
+      "description": "Cancels a post that is scheduled and has not started publishing (returns nothing)."
+    },
+    {
+      "key": "list_profiles",
+      "name": "List profiles",
+      "method": "GET",
+      "endpoint": "/profiles",
+      "query": {
+        "limit": "{{ inputs.limit }}"
+      },
+      "output_fields": {
+        "profiles": "data",
+        "profile_ids": "data.*.id",
+        "names": "data.*.name"
+      },
+      "inputs": [
+        {
+          "key": "limit",
+          "label": "Max results",
+          "type": "number",
+          "default": 50
+        }
+      ]
+    },
+    {
+      "key": "create_profile",
+      "name": "Create profile",
+      "description": "A profile holds one customer's (or one brand's) connected accounts.",
+      "method": "POST",
+      "endpoint": "/profiles",
+      "body": {
+        "name": "{{ inputs.name }}",
+        "external_id": "{{ inputs.external_id }}"
+      },
+      "output_fields": {
+        "id": "id",
+        "name": "name"
+      },
+      "inputs": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "string",
+          "required": true,
+          "placeholder": "Acme"
+        },
+        {
+          "key": "external_id",
+          "label": "Your own reference",
+          "type": "string",
+          "help": "Optional, e.g. your customer number."
+        }
+      ]
+    },
+    {
+      "key": "list_accounts",
+      "name": "List connected accounts",
+      "method": "GET",
+      "endpoint": "/profiles/{{ inputs.profile_id }}/accounts",
+      "output_fields": {
+        "accounts": "data",
+        "account_ids": "data.*.id",
+        "platforms": "data.*.platform",
+        "names": "data.*.display_name",
+        "needs_reconnect": "data.*.needs_reconnect"
+      },
+      "inputs": [
+        {
+          "key": "profile_id",
+          "label": "Profile",
+          "type": "string",
+          "fallback": "credentials.profile_id",
+          "help": "Leave empty to use your newest APIWings profile. Otherwise the id from 'List profiles'."
+        }
+      ]
+    },
+    {
+      "key": "connect_link",
+      "name": "Get connect link",
+      "description": "A link where someone signs in to a network to connect their account (valid 15 minutes, works once).",
+      "method": "POST",
+      "endpoint": "/profiles/{{ inputs.profile_id }}/connect/{{ inputs.platform }}",
+      "body": {
+        "redirect_url": "{{ inputs.redirect_url }}"
+      },
+      "output_fields": {
+        "connect_url": "connect_url",
+        "account_id": "account_id",
+        "expires_at": "expires_at"
+      },
+      "inputs": [
+        {
+          "key": "profile_id",
+          "label": "Profile",
+          "type": "string",
+          "fallback": "credentials.profile_id",
+          "help": "Leave empty to use your newest APIWings profile. Otherwise the id from 'List profiles'."
+        },
+        {
+          "key": "platform",
+          "label": "Network",
+          "type": "select",
+          "required": true,
+          "default": "instagram",
+          "options": [
+            {
+              "value": "instagram",
+              "label": "Instagram"
+            },
+            {
+              "value": "facebook",
+              "label": "Facebook Page"
+            },
+            {
+              "value": "threads",
+              "label": "Threads"
+            },
+            {
+              "value": "bluesky",
+              "label": "Bluesky"
+            },
+            {
+              "value": "youtube",
+              "label": "YouTube"
+            },
+            {
+              "value": "linkedin",
+              "label": "LinkedIn"
+            },
+            {
+              "value": "x",
+              "label": "X (Twitter)"
+            },
+            {
+              "value": "tiktok",
+              "label": "TikTok"
+            },
+            {
+              "value": "pinterest",
+              "label": "Pinterest"
+            }
+          ]
+        },
+        {
+          "key": "redirect_url",
+          "label": "Return to",
+          "type": "string",
+          "help": "Optional page to open after connecting."
+        }
+      ]
+    },
+    {
+      "key": "create_webhook",
+      "name": "Set up webhook",
+      "description": "Sends post and account events to a FlowForge 'Post or account event' trigger.",
+      "method": "POST",
+      "endpoint": "/webhooks",
+      "body": {
+        "url": "{{ inputs.url }}",
+        "events": "{{ inputs.events }}"
+      },
+      "output_fields": {
+        "id": "id",
+        "secret": "secret"
+      },
+      "inputs": [
+        {
+          "key": "url",
+          "label": "Webhook URL",
+          "type": "string",
+          "required": true,
+          "help": "Paste the URL of a FlowForge 'Post or account event' trigger."
+        },
+        {
+          "key": "events",
+          "label": "Events",
+          "type": "list",
+          "required": true,
+          "default": [
+            "post.published",
+            "post.failed",
+            "account.disconnected",
+            "account.expiring"
+          ],
+          "help": "post.published, post.failed, account.disconnected, account.expiring."
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "key": "event",
+      "name": "Post or account event",
+      "type": "webhook",
+      "description": "A post was published or failed, or an account needs reconnecting. Register this URL with 'Set up webhook' (or in the APIWings dashboard); `event` says which, details are in `data`.",
+      "signature": {
+        "type": "stripe",
+        "header": "X-APIWings-Signature"
+      },
+      "inputs": [
+        {
+          "key": "signing_secret",
+          "label": "Signing secret (recommended)",
+          "type": "password",
+          "help": "The secret shown once when the webhook is created ('Set up webhook' returns it). Requests without a valid APIWings signature are then refused."
+        },
+        {
+          "key": "sample_payload",
+          "label": "Test payload (JSON)",
+          "type": "json"
+        }
+      ]
+    }
+  ]
+}

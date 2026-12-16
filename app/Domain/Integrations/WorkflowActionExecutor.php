@@ -310,12 +310,20 @@ class WorkflowActionExecutor
         );
         // Apps that de-duplicate writes on a request key (manifest "idempotency_header") get the same key on every
         // try of this step, so a retry after a timeout can't charge or create twice.
-        $idempotent = $idempotencyKey && ($header = $integration['idempotency_header'] ?? null) && ! in_array($method, ['GET', 'HEAD'], true);
-        if ($idempotent) {
+        // An action's "idempotency_field" puts it in that JSON body field instead, for APIs that want it there.
+        $header = $integration['idempotency_header'] ?? null;
+        $field = $operation['idempotency_field'] ?? null;
+        $writes = ! in_array($method, ['GET', 'HEAD'], true);
+        $idempotent = $idempotencyKey && $writes && ($header || $field);
+        if ($idempotent && $header) {
             $headers[$header] ??= $idempotencyKey;
         }
         $body = isset($operation['body']) ? $resolve($operation['body']) : null;
         $body = is_array($body) ? $this->spread($this->compact($body)) : $body;
+        if ($field && $writes && is_array($body)) {
+            // Outside a run (a step test) there's no step key; a fresh one still satisfies an API that requires it.
+            $body[$field] ??= $idempotencyKey ?? (string) Str::uuid();
+        }
 
         $request = Http::timeout((int) ($operation['timeout'] ?? config('flowforge.http_timeout', 30)))
             ->withUserAgent('FlowForge/1.0')

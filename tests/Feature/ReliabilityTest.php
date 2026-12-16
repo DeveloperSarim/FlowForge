@@ -199,6 +199,28 @@ class ReliabilityTest extends TestCase
         $this->assertSame(64, strlen($keys[0]));
     }
 
+    public function test_apps_that_want_the_key_in_the_body_get_it_there_and_only_the_switched_on_networks_are_sent(): void
+    {
+        Queue::fake();
+        Http::fake(['api.apiwings.com/*' => Http::sequence()
+            ->pushFailedConnection('cURL error 28: Operation timed out')->push(['id' => 'p1', 'status' => 'queued', 'platforms' => []])]);
+        $credential = Credential::query()->create(['name' => 'APIWings', 'integration' => 'apiwings', 'auth_type' => 'bearer', 'data' => ['token' => 'aw_test_x', 'profile_id' => 'prof-1']]);
+        $workflow = Workflow::query()->create(['name' => 'Post', 'is_active' => true, 'graph' => GraphValidator::normalize(['nodes' => [
+            ['id' => 'trigger', 'type' => 'trigger', 'position' => ['x' => 0, 'y' => 0], 'data' => ['integration' => 'webhook', 'trigger' => 'catch', 'config' => []]],
+            ['id' => 'step_1', 'type' => 'action', 'position' => ['x' => 0, 'y' => 0], 'data' => ['integration' => 'apiwings', 'action' => 'create_post',
+                'credential_id' => $credential->id, 'retries' => 2, 'config' => ['content' => 'Hello', 'instagram' => true, 'bluesky' => true]]],
+        ], 'edges' => [['source' => 'trigger', 'target' => 'step_1']]])]);
+
+        $this->assertSame('completed', $this->execute($workflow)->status);
+
+        $bodies = collect(Http::recorded())->map(fn ($pair) => $pair[0]->data());
+        $this->assertCount(2, $bodies);
+        $this->assertSame([['platform' => 'instagram'], ['platform' => 'bluesky']], $bodies[0]['platforms']);
+        $this->assertSame('prof-1', $bodies[0]['profile_id']);
+        $this->assertSame(64, strlen($bodies[0]['idempotency_key']));
+        $this->assertSame($bodies[0]['idempotency_key'], $bodies[1]['idempotency_key']); // the retry can't post twice
+    }
+
     public function test_a_waiting_automatic_retry_runs_once_and_not_after_a_retry_by_hand(): void
     {
         Queue::fake();
