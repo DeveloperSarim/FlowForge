@@ -2,6 +2,12 @@
 
 All notable changes to FlowForge. Versions follow [semantic versioning](https://semver.org).
 
+## [1.8.2] - 2026-12-16
+
+- **New app: APIWings.** Publish or schedule one post on Instagram, Facebook, Threads, Bluesky, YouTube (LinkedIn, X, TikTok and Pinterest as APIWings opens them) with an on/off switch per network. Also a dry-run check, get, list and cancel posts, profiles, connected accounts, connect links and webhook setup. The profile is read from the API key, so nobody types an id. The "Post or account event" trigger checks the `X-APIWings-Signature` of every event.
+- **Retries never post twice:** an action's new `idempotency_field` sends the step's de-duplication key in the request body (APIWings `idempotency_key`), the same on every try.
+- **Webhook signatures:** the Stripe-style check now accepts another header name and millisecond timestamps.
+
 ## [1.8.1] - 2026-10-18
 
 - **AI Builder chats like ChatGPT:**
